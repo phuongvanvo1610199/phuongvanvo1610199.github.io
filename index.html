@@ -131,9 +131,9 @@
     .meal-section h4 { margin: 0 0 0.5rem; color: var(--primary-dark); font-size: 0.95rem; }
     .meal-section table th:first-child,
     .meal-section table td:first-child {
-      width: 200px;
-      min-width: 200px;
-      max-width: 200px;
+      width: 100px;
+      min-width: 100px;
+      max-width: 100px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -379,14 +379,16 @@
       // Mô tả tập luyện / gym theo mức vận động
       var ACTIVITY_DESC = {
         '1.2': 'Gym: Hầu như không tập hoặc rất ít (1–2 buổi nhẹ/tháng). Công việc ngồi nhiều, ít đi lại.',
-        '1.375': 'Gym: Tập 1–3 buổi/tuần, cường độ nhẹ–trung bình. Cardio hoặc tạ cơ bản, không tập hàng ngày.',
-        '1.55': 'Gym: Tập 3–5 buổi/tuần, cường độ trung bình. Kết hợp cardio và tạ đều, có ngày nghỉ.',
-        '1.725': 'Gym: Tập 5–6 buổi/tuần hoặc 4–5 buổi cường độ cao. Gần như tập mỗi ngày, nặng đều.',
-        '1.9': 'Gym: Tập 6–7 buổi/tuần, cường độ rất cao. Có thể 2 buổi/ngày hoặc thi đấu, lao động chân tay nặng.'
+        '1.375': 'Gym: 1–3 buổi/tuần, cường độ nhẹ–trung bình.<br>Ví dụ: Thứ 2 – Full body nhẹ hoặc cardio · Thứ 4 – Tạ tay / bodyweight · Thứ 6 – Cardio hoặc nghỉ.',
+        '1.55': 'Gym: 3–5 buổi/tuần, cường độ trung bình. Kết hợp cardio và tạ, có ngày nghỉ.<br>Ví dụ lịch split:<br>· Thứ 2: Ngực, lưng, tay<br>· Thứ 3: Đùi trước, mông, bụng<br>· Thứ 4: Nghỉ hoặc cardio nhẹ<br>· Thứ 5: Vai, tay, cẳng tay<br>· Thứ 6: Đùi sau, mông, bụng',
+        '1.725': 'Gym: 5–6 buổi/tuần, cường độ cao.<br>Ví dụ: Thứ 2 – Ngực, tay · Thứ 3 – Lưng, tay · Thứ 4 – Vai, cẳng tay · Thứ 5 – Đùi trước, mông · Thứ 6 – Đùi sau, bụng · Thứ 7 – Cardio hoặc nghỉ.',
+        '1.9': 'Gym: 6–7 buổi/tuần, cường độ rất cao (có thể 2 buổi/ngày). Ví dụ: Push – Pull – Legs x2 luân phiên + cardio, hoặc thi đấu / lao động nặng.'
       };
       function updateActivityDesc() {
         var val = document.getElementById('activity').value;
-        document.getElementById('activity-desc').textContent = ACTIVITY_DESC[val] || '';
+        var el = document.getElementById('activity-desc');
+        var html = ACTIVITY_DESC[val] || '';
+        el.innerHTML = html.replace(/\n/g, '<br>');
       }
       document.getElementById('activity').addEventListener('change', updateActivityDesc);
 
