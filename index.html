@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Healthy - Tính calo & Thực đơn</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --primary: #2d8a5e;
+      --primary-dark: #1e6b45;
+      --bg: #f0f7f3;
+      --card: #fff;
+      --text: #1a1a1a;
+      --muted: #666;
+      --border: #ddd;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: calc(80px + env(safe-area-inset-bottom, 0));
+      padding-left: env(safe-area-inset-left, 0);
+      padding-right: env(safe-area-inset-right, 0);
+    }
+    .header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: calc(1rem + env(safe-area-inset-top, 0)) 1.25rem 1rem;
+      text-align: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .header h1 { margin: 0; font-size: 1.5rem; }
+    .tabs {
+      display: flex;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tabs button {
+      flex: 1;
+      min-width: 0;
+      min-height: 48px;
+      padding: 0.85rem 0.5rem;
+      border: none;
+      background: transparent;
+      font-size: 0.9rem;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+      position: relative;
+      z-index: 1;
+    }
+    .tabs button.active {
+      color: var(--primary);
+      font-weight: 600;
+      border-bottom: 2px solid var(--primary);
+    }
+    .panel { display: none; padding: 1rem 1.25rem; padding-left: calc(1.25rem + env(safe-area-inset-left, 0)); padding-right: calc(1.25rem + env(safe-area-inset-right, 0)); }
+    .panel.active { display: block; }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .card h3 { margin: 0 0 1rem; font-size: 1rem; color: var(--primary-dark); }
+    label { display: block; margin-bottom: 0.35rem; font-size: 0.9rem; color: var(--muted); }
+    input, select {
+      width: 100%;
+      padding: 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      margin-bottom: 1rem;
+    }
+    button.primary {
+      width: 100%;
+      padding: 0.85rem;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary:active { background: var(--primary-dark); }
+    .result-box {
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-top: 1rem;
+      font-size: 0.95rem;
+    }
+    .result-box strong { color: var(--primary); }
+    .bmi-label { font-size: 0.85rem; color: var(--muted); margin-top: 0.25rem; }
+    .row { display: flex; gap: 0.75rem; }
+    .row > * { flex: 1; }
+    .row.three-cols { flex-wrap: wrap; }
+    .row.three-cols > * { flex: 1; min-width: 80px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 0.5rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: var(--bg); color: var(--muted); font-weight: 600; }
+    .btn-sm {
+      padding: 0.35rem 0.6rem;
+      font-size: 0.8rem;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      background: #e8e8e8;
+      color: var(--text);
+    }
+    .btn-sm.danger { background: #f0d0d0; color: #b33; }
+    .btn-sm:active { opacity: 0.8; }
+    .empty-msg { color: var(--muted); text-align: center; padding: 1.5rem; font-size: 0.9rem; }
+    .meal-section { margin-bottom: 1.5rem; }
+    .meal-section h4 { margin: 0 0 0.5rem; color: var(--primary-dark); font-size: 0.95rem; }
+    .meal-section table th:first-child,
+    .meal-section table td:first-child {
+      width: 200px;
+      min-width: 200px;
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .total-row { font-weight: 700; background: var(--bg); }
+    .add-to-meal { margin-left: 0.25rem; }
+    .activity-desc {
+      margin-top: 0.5rem;
+      padding: 0.65rem;
+      background: var(--bg);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <h1>Healthy</h1>
+    <p style="margin: 0.25rem 0 0; opacity: 0.9; font-size: 0.9rem;">Tính calo & Thực đơn</p>
+  </header>
+
+  <nav class="tabs">
+    <button type="button" class="tab active" data-panel="calc">Tính toán</button>
+    <button type="button" class="tab" data-panel="food">Thực phẩm</button>
+    <button type="button" class="tab" data-panel="menu">Thực đơn</button>
+  </nav>
+
+  <!-- Panel 1: Tính toán BMI & TDEE -->
+  <section id="panel-calc" class="panel active">
+    <div class="card">
+      <h3>Tính BMI</h3>
+      <label>Chiều cao (cm)</label>
+      <input type="number" id="height" placeholder="170" min="100" max="250" step="0.1">
+      <label>Cân nặng (kg)</label>
+      <input type="number" id="weight" placeholder="65" min="30" max="300" step="0.1">
+      <button type="button" class="primary" id="btn-bmi">Tính BMI</button>
+      <div id="bmi-result" class="result-box" style="display:none;"></div>
+    </div>
+    <div class="card">
+      <h3>Tính TDEE (Calo/ngày)</h3>
+      <p style="font-size:0.85rem; color: var(--muted); margin: 0 0 0.75rem;">Dùng công thức Mifflin-St Jeor (BMR) × hệ số vận động.</p>
+      <label>Giới tính</label>
+      <select id="gender">
+        <option value="male">Nam</option>
+        <option value="female">Nữ</option>
+      </select>
+      <div class="row">
+        <div>
+          <label>Tuổi</label>
+          <input type="number" id="age" placeholder="30" min="10" max="100">
+        </div>
+        <div>
+          <label>Mức vận động</label>
+          <select id="activity">
+            <option value="1.2">Ít (ít vận động)</option>
+            <option value="1.375">Nhẹ (1–3 ng/tuần)</option>
+            <option value="1.55" selected>Vừa (3–5 ng/tuần)</option>
+            <option value="1.725">Nhiều (6–7 ng/tuần)</option>
+            <option value="1.9">Rất nhiều (vận động viên)</option>
+          </select>
+          <div id="activity-desc" class="activity-desc"></div>
+        </div>
+      </div>
+      <button type="button" class="primary" id="btn-tdee">Tính TDEE</button>
+      <div id="tdee-result" class="result-box" style="display:none;"></div>
+    </div>
+  </section>
+
+  <!-- Panel 2: Quản lý thực phẩm -->
+  <section id="panel-food" class="panel">
+    <div class="card">
+      <h3>Thêm thực phẩm</h3>
+      <label>Tên món</label>
+      <input type="text" id="food-name" placeholder="Ví dụ: Cơm trắng">
+      <div class="row">
+        <div>
+          <label>Khối lượng (g)</label>
+          <input type="number" id="food-gram" placeholder="100" min="1">
+        </div>
+        <div>
+          <label>Calo (tổng hoặc /100g)</label>
+          <input type="number" id="food-cal" placeholder="130" min="0" step="0.1">
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:0.5rem;">
+        <input type="checkbox" id="food-per100" style="width:auto;margin:0;">
+        Calo là theo 100g (tự tính theo khối lượng)
+      </label>
+      <p style="font-size:0.85rem;color:var(--muted);margin:0.5rem 0 0.25rem;">Macro /100g (tùy chọn)</p>
+      <div class="row three-cols">
+        <div>
+          <label>Protein (g)</label>
+          <input type="number" id="food-protein" placeholder="0" min="0" step="0.1">
+        </div>
+        <div>
+          <label>Carb (g)</label>
+          <input type="number" id="food-carb" placeholder="0" min="0" step="0.1">
+        </div>
+        <div>
+          <label>Fat (g)</label>
+          <input type="number" id="food-fat" placeholder="0" min="0" step="0.1">
+        </div>
+      </div>
+      <button type="button" class="primary" id="btn-add-food">Thêm vào danh sách</button>
+    </div>
+    <div class="card">
+      <h3>Danh sách thực phẩm</h3>
+      <div id="food-list"></div>
+    </div>
+  </section>
+
+  <!-- Panel 3: Thực đơn & bảng calo -->
+  <section id="panel-menu" class="panel">
+    <div class="card">
+      <h3>Chọn bữa & thêm món</h3>
+      <label>Bữa ăn</label>
+      <select id="meal-type">
+        <option value="breakfast">Bữa sáng</option>
+        <option value="lunch">Bữa trưa</option>
+        <option value="dinner">Bữa tối</option>
+        <option value="snack">Bữa phụ</option>
+      </select>
+      <label>Chọn thực phẩm</label>
+      <select id="menu-food-select"></select>
+      <label>Khối lượng dùng (g)</label>
+      <input type="number" id="menu-gram" placeholder="150" min="1">
+      <button type="button" class="primary" id="btn-add-to-meal">Thêm vào thực đơn</button>
+    </div>
+    <div class="card">
+      <h3>Bảng calo thực đơn hôm nay</h3>
+      <div id="menu-table-wrap"></div>
+      <div id="menu-total" class="result-box" style="margin-top:1rem;display:none;"></div>
+    </div>
+  </section>
+
+  <script>
+    (function() {
+      const STORAGE_FOODS = 'healthy_foods';
+      const STORAGE_MENU = 'healthy_menu';
+
+      var DEFAULT_FOODS = [
+        { id: 1, name: 'Cơm trắng', gram: 100, cal: 130, protein: 2.7, carb: 28, fat: 0.3 },
+        { id: 2, name: 'Bún tươi', gram: 100, cal: 110, protein: 2.6, carb: 24, fat: 0.1 },
+        { id: 3, name: 'Phở (bánh phở)', gram: 100, cal: 110, protein: 2.5, carb: 23, fat: 0.2 },
+        { id: 4, name: 'Bánh mì', gram: 100, cal: 265, protein: 9, carb: 49, fat: 3.2 },
+        { id: 5, name: 'Bánh cuốn', gram: 100, cal: 110, protein: 4, carb: 22, fat: 0.5 },
+        { id: 6, name: 'Xôi trắng', gram: 100, cal: 170, protein: 3.5, carb: 37, fat: 0.6 },
+        { id: 7, name: 'Thịt heo luộc', gram: 100, cal: 250, protein: 27, carb: 0, fat: 14 },
+        { id: 8, name: 'Thịt bò', gram: 100, cal: 250, protein: 26, carb: 0, fat: 15 },
+        { id: 9, name: 'Thịt gà (ức)', gram: 100, cal: 165, protein: 31, carb: 0, fat: 3.6 },
+        { id: 10, name: 'Cá (kho/chiên)', gram: 100, cal: 150, protein: 20, carb: 0, fat: 8 },
+        { id: 11, name: 'Trứng luộc', gram: 100, cal: 155, protein: 13, carb: 1.1, fat: 11 },
+        { id: 12, name: 'Đậu phụ', gram: 100, cal: 76, protein: 8, carb: 1.9, fat: 4.8 },
+        { id: 13, name: 'Rau muống luộc', gram: 100, cal: 23, protein: 2.6, carb: 3.6, fat: 0.2 },
+        { id: 14, name: 'Rau cải luộc', gram: 100, cal: 25, protein: 1.3, carb: 4.2, fat: 0.2 },
+        { id: 15, name: 'Chuối', gram: 100, cal: 89, protein: 1.1, carb: 23, fat: 0.3 },
+        { id: 16, name: 'Sữa đậu nành', gram: 100, cal: 33, protein: 2.9, carb: 1.7, fat: 1.9 }
+      ];
+
+      function getFoods() {
+        try {
+          var s = localStorage.getItem(STORAGE_FOODS);
+          var list = s ? JSON.parse(s) : [];
+          if (!list || list.length === 0) {
+            setFoods(DEFAULT_FOODS);
+            return DEFAULT_FOODS.slice();
+          }
+          var changed = false;
+          list.forEach(function(f) {
+            if (f.protein === undefined && f.carb === undefined && f.fat === undefined) {
+              var def = DEFAULT_FOODS.find(function(d) { return d.id === f.id || d.name === f.name; });
+              if (def) {
+                f.protein = def.protein; f.carb = def.carb; f.fat = def.fat;
+                changed = true;
+              } else {
+                f.protein = 0; f.carb = 0; f.fat = 0;
+                changed = true;
+              }
+            }
+          });
+          if (changed) setFoods(list);
+          return list;
+        } catch (_) {
+          setFoods(DEFAULT_FOODS);
+          return DEFAULT_FOODS.slice();
+        }
+      }
+      function setFoods(arr) {
+        localStorage.setItem(STORAGE_FOODS, JSON.stringify(arr));
+      }
+      function getMenu() {
+        try {
+          const s = localStorage.getItem(STORAGE_MENU);
+          return s ? JSON.parse(s) : { breakfast: [], lunch: [], dinner: [], snack: [] };
+        } catch (_) { return { breakfast: [], lunch: [], dinner: [], snack: [] }; }
+      }
+      function setMenu(menu) {
+        localStorage.setItem(STORAGE_MENU, JSON.stringify(menu));
+      }
+
+      // Tabs (tối ưu cho iPhone / Safari: touch + click, tránh trùng)
+      function switchTab(btn) {
+        var panelId = btn.getAttribute('data-panel');
+        document.querySelectorAll('.tab').forEach(function(b) { b.classList.remove('active'); });
+        document.querySelectorAll('.panel').forEach(function(p) { p.classList.remove('active'); });
+        btn.classList.add('active');
+        document.getElementById('panel-' + panelId).classList.add('active');
+        if (panelId === 'food') renderFoodList();
+        if (panelId === 'menu') { fillMenuFoodSelect(); renderMenuTable(); }
+      }
+      document.querySelectorAll('.tab').forEach(function(btn) {
+        var didTouch = false;
+        btn.addEventListener('touchend', function(e) {
+          didTouch = true;
+          e.preventDefault();
+          switchTab(btn);
+        }, { passive: false });
+        btn.addEventListener('click', function(e) {
+          if (didTouch) { didTouch = false; e.preventDefault(); return; }
+          e.preventDefault();
+          switchTab(btn);
+        });
+      });
+
+      // BMI
+      document.getElementById('btn-bmi').addEventListener('click', function() {
+        var h = parseFloat(document.getElementById('height').value) / 100;
+        var w = parseFloat(document.getElementById('weight').value);
+        var el = document.getElementById('bmi-result');
+        if (!h || !w || h <= 0 || w <= 0) {
+          el.style.display = 'block';
+          el.innerHTML = 'Vui lòng nhập chiều cao và cân nặng hợp lệ.';
+          return;
+        }
+        var bmi = (w / (h * h)).toFixed(1);
+        var label = bmi < 18.5 ? 'Thiếu cân' : bmi < 25 ? 'Bình thường' : bmi < 30 ? 'Thừa cân' : 'Béo phì';
+        el.style.display = 'block';
+        el.innerHTML = '<strong>BMI: ' + bmi + '</strong><div class="bmi-label">' + label + '</div>';
+      });
+
+      // Mô tả tập luyện / gym theo mức vận động
+      var ACTIVITY_DESC = {
+        '1.2': 'Gym: Hầu như không tập hoặc rất ít (1–2 buổi nhẹ/tháng). Công việc ngồi nhiều, ít đi lại.',
+        '1.375': 'Gym: Tập 1–3 buổi/tuần, cường độ nhẹ–trung bình. Cardio hoặc tạ cơ bản, không tập hàng ngày.',
+        '1.55': 'Gym: Tập 3–5 buổi/tuần, cường độ trung bình. Kết hợp cardio và tạ đều, có ngày nghỉ.',
+        '1.725': 'Gym: Tập 5–6 buổi/tuần hoặc 4–5 buổi cường độ cao. Gần như tập mỗi ngày, nặng đều.',
+        '1.9': 'Gym: Tập 6–7 buổi/tuần, cường độ rất cao. Có thể 2 buổi/ngày hoặc thi đấu, lao động chân tay nặng.'
+      };
+      function updateActivityDesc() {
+        var val = document.getElementById('activity').value;
+        document.getElementById('activity-desc').textContent = ACTIVITY_DESC[val] || '';
+      }
+      document.getElementById('activity').addEventListener('change', updateActivityDesc);
+
+      // TDEE
+      document.getElementById('btn-tdee').addEventListener('click', function() {
+        var w = parseFloat(document.getElementById('weight').value);
+        var h = parseFloat(document.getElementById('height').value);
+        var age = parseInt(document.getElementById('age').value, 10);
+        var gender = document.getElementById('gender').value;
+        var act = parseFloat(document.getElementById('activity').value);
+        var el = document.getElementById('tdee-result');
+        if (!w || !h || !age || w <= 0 || h <= 0) {
+          el.style.display = 'block';
+          el.innerHTML = 'Vui lòng nhập đủ cân nặng, chiều cao và tuổi.';
+          return;
+        }
+        var bmr = (10 * w + 6.25 * h - 5 * age + (gender === 'male' ? 5 : -161));
+        var tdee = Math.round(bmr * act);
+        el.style.display = 'block';
+        el.innerHTML = '<strong>BMR: ' + Math.round(bmr) + ' kcal/ngày</strong><br><strong>TDEE: ' + tdee + ' kcal/ngày</strong> (để giữ cân)';
+      });
+
+      // Thêm thực phẩm
+      function num(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+      function addFood() {
+        var name = (document.getElementById('food-name').value || '').trim();
+        var gram = parseInt(document.getElementById('food-gram').value, 10);
+        var cal = parseFloat(document.getElementById('food-cal').value);
+        var per100 = document.getElementById('food-per100').checked;
+        var protein = num(document.getElementById('food-protein').value);
+        var carb = num(document.getElementById('food-carb').value);
+        var fat = num(document.getElementById('food-fat').value);
+        if (!name || !gram || cal == null || cal < 0) {
+          alert('Vui lòng nhập tên, khối lượng và calo.');
+          return;
+        }
+        var calPer100 = per100 ? cal : (cal / gram * 100);
+        var foods = getFoods();
+        foods.push({ id: Date.now(), name: name, gram: gram, cal: calPer100, protein: protein, carb: carb, fat: fat });
+        setFoods(foods);
+        document.getElementById('food-name').value = '';
+        document.getElementById('food-gram').value = '100';
+        document.getElementById('food-cal').value = '';
+        document.getElementById('food-protein').value = '';
+        document.getElementById('food-carb').value = '';
+        document.getElementById('food-fat').value = '';
+        renderFoodList();
+        fillMenuFoodSelect();
+      }
+      document.getElementById('btn-add-food').addEventListener('click', addFood);
+
+      function renderFoodList() {
+        var foods = getFoods();
+        var wrap = document.getElementById('food-list');
+        if (foods.length === 0) {
+          wrap.innerHTML = '<p class="empty-msg">Chưa có thực phẩm. Thêm món ở form trên.</p>';
+          return;
+        }
+        wrap.innerHTML = '<table><thead><tr><th>Món</th><th>Cal</th><th>Protein</th><th>Carb</th><th>Fat</th><th></th></tr></thead><tbody>' +
+          foods.map(function(f) {
+            var cal = (parseFloat(f.cal) || 0).toFixed(0);
+            var p = fmtMacro(f.protein);
+            var c = fmtMacro(f.carb);
+            var fa = fmtMacro(f.fat);
+            return '<tr><td>' + escapeHtml(f.name) + '</td><td>' + cal + '</td><td>' + p + '</td><td>' + c + '</td><td>' + fa + '</td><td><button type="button" class="btn-sm danger" data-id="' + f.id + '">Xóa</button></td></tr>';
+          }).join('') + '</tbody></table>';
+        wrap.querySelectorAll('.btn-sm.danger').forEach(function(btn) {
+          btn.addEventListener('click', function() {
+            var id = parseInt(this.getAttribute('data-id'), 10);
+            setFoods(getFoods().filter(function(f) { return f.id !== id; }));
+            renderFoodList();
+            fillMenuFoodSelect();
+          });
+        });
+      }
+
+      function fillMenuFoodSelect() {
+        var foods = getFoods();
+        var sel = document.getElementById('menu-food-select');
+        sel.innerHTML = foods.length ? foods.map(function(f) { return '<option value="' + f.id + '">' + escapeHtml(f.name) + ' (' + (f.cal ? f.cal.toFixed(0) : 0) + ' cal/100g)</option>'; }).join('') : '<option value="">Chưa có thực phẩm</option>';
+      }
+
+      function escapeHtml(s) {
+        var div = document.createElement('div');
+        div.textContent = s;
+        return div.innerHTML;
+      }
+      function fmtMacro(v) {
+        var n = parseFloat(v);
+        return (isNaN(n) ? 0 : n).toFixed(1);
+      }
+
+      // Thực đơn
+      var mealLabels = { breakfast: 'Bữa sáng', lunch: 'Bữa trưa', dinner: 'Bữa tối', snack: 'Bữa phụ' };
+      document.getElementById('btn-add-to-meal').addEventListener('click', function() {
+        var foodId = document.getElementById('menu-food-select').value;
+        var gram = parseInt(document.getElementById('menu-gram').value, 10);
+        if (!foodId || !gram || gram <= 0) {
+          alert('Chọn món và nhập khối lượng.');
+          return;
+        }
+        var foods = getFoods();
+        var f = foods.find(function(x) { return String(x.id) === String(foodId); });
+        if (!f) { alert('Không tìm thấy món.'); return; }
+        var calPer100 = parseFloat(f.cal) || 0;
+        var p100 = parseFloat(f.protein) || 0;
+        var c100 = parseFloat(f.carb) || 0;
+        var fat100 = parseFloat(f.fat) || 0;
+        var k = gram / 100;
+        var menu = getMenu();
+        var type = document.getElementById('meal-type').value;
+        menu[type].push({ foodId: f.id, name: f.name, gram: gram, cal: calPer100 * k, protein: p100 * k, carb: c100 * k, fat: fat100 * k });
+        setMenu(menu);
+        document.getElementById('menu-gram').value = '';
+        renderMenuTable();
+      });
+
+      function renderMenuTable() {
+        var menu = getMenu();
+        var foods = getFoods();
+        var wrap = document.getElementById('menu-table-wrap');
+        var totalEl = document.getElementById('menu-total');
+        var totalDay = 0, totalP = 0, totalC = 0, totalF = 0;
+        var html = '';
+        ['breakfast', 'lunch', 'dinner', 'snack'].forEach(function(key) {
+          var items = menu[key] || [];
+          if (items.length === 0) return;
+          var sumCal = items.reduce(function(a, b) { return a + (parseFloat(b.cal) || 0); }, 0);
+          var sumP = items.reduce(function(a, b) { return a + (parseFloat(b.protein) || 0); }, 0);
+          var sumC = items.reduce(function(a, b) { return a + (parseFloat(b.carb) || 0); }, 0);
+          var sumF = items.reduce(function(a, b) { return a + (parseFloat(b.fat) || 0); }, 0);
+          totalDay += sumCal; totalP += sumP; totalC += sumC; totalF += sumF;
+          html += '<div class="meal-section"><h4>' + mealLabels[key] + '</h4><table><thead><tr><th>Món</th><th>KL</th><th>Cal</th><th>Protein</th><th>Carb</th><th>Fat</th><th></th></tr></thead><tbody>';
+          items.forEach(function(it, i) {
+            html += '<tr><td>' + escapeHtml(it.name) + '</td><td>' + it.gram + 'g</td><td>' + Math.round(parseFloat(it.cal) || 0) + '</td><td>' + fmtMacro(it.protein) + '</td><td>' + fmtMacro(it.carb) + '</td><td>' + fmtMacro(it.fat) + '</td><td><button type="button" class="btn-sm danger remove-meal" data-type="' + key + '" data-i="' + i + '">Xóa</button></td></tr>';
+          });
+          html += '<tr class="total-row"><td colspan="2">Tổng bữa</td><td>' + Math.round(sumCal) + '</td><td>' + fmtMacro(sumP) + '</td><td>' + fmtMacro(sumC) + '</td><td>' + fmtMacro(sumF) + '</td><td></td></tr></tbody></table></div>';
+        });
+        wrap.innerHTML = html || '<p class="empty-msg">Chưa có món trong thực đơn. Chọn bữa và thêm món ở trên.</p>';
+        wrap.querySelectorAll('.remove-meal').forEach(function(btn) {
+          btn.addEventListener('click', function() {
+            var type = this.getAttribute('data-type');
+            var i = parseInt(this.getAttribute('data-i'), 10);
+            var m = getMenu();
+            m[type].splice(i, 1);
+            setMenu(m);
+            renderMenuTable();
+          });
+        });
+        if (totalDay > 0) {
+          totalEl.style.display = 'block';
+          totalEl.innerHTML = '<strong>Calo: ' + Math.round(totalDay) + ' kcal</strong><br>Protein: ' + fmtMacro(totalP) + ' g · Carb: ' + fmtMacro(totalC) + ' g · Fat: ' + fmtMacro(totalF) + ' g';
+        } else totalEl.style.display = 'none';
+      }
+
+      // Khởi tạo
+      updateActivityDesc();
+      renderFoodList();
+      fillMenuFoodSelect();
+      renderMenuTable();
+    })();
+  </script>
+</body>
+</html>
